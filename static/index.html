@@ -79,8 +79,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 #toast.show{opacity:1}
 
 /* ── PIN Screen ── */
-#view-pin{display:flex;flex-direction:column;align-items:center;justify-content:center;
+#view-pin{flex-direction:column;align-items:center;justify-content:center;
           min-height:100vh;padding:32px 24px;background:linear-gradient(160deg,#1E40AF 0%,#2563EB 100%)}
+#view-pin.active{display:flex}
 .pin-logo{font-size:52px;margin-bottom:12px}
 .pin-title{color:#fff;font-size:22px;font-weight:700;text-align:center;margin-bottom:4px}
 .pin-subtitle{color:rgba(255,255,255,.75);font-size:14px;text-align:center;margin-bottom:36px}
@@ -310,6 +311,31 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
 .empty-icon{font-size:44px;margin-bottom:12px}
 .empty h3{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}
 .empty p{font-size:14px;line-height:1.5}
+
+/* ── Responsive móvil ── */
+@media (max-width:390px){
+  :root{--header-h:52px;--nav-h:60px}
+  .pin-box{padding:22px 16px}
+  .pin-title{font-size:19px}
+  #pin-input{font-size:20px;letter-spacing:6px}
+  .global-fraction{font-size:26px}
+  .global-stats{grid-template-columns:repeat(2,1fr);gap:6px}
+  .gstat-val{font-size:20px}
+  .space-name{font-size:14px}
+  .verify-btns{grid-template-columns:1fr 1fr;gap:6px}
+  .vbtn{padding:10px 4px}
+  .report-grid{grid-template-columns:repeat(2,1fr)}
+  .report-stat-val{font-size:22px}
+  .item-detail-grid{grid-template-columns:1fr}
+  .export-btns{flex-direction:column}
+  .btn-export{width:100%}
+  .header-btn{padding:5px 8px;font-size:13px}
+}
+@media (max-width:320px){
+  .pin-box{padding:18px 12px}
+  .global-stats{grid-template-columns:repeat(2,1fr)}
+  .filter-btn{padding:5px 10px;font-size:11px}
+}
 
 /* ── Print ── */
 @media print{
