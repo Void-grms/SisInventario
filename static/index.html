@@ -1244,16 +1244,15 @@ async function doExportExcel() {
 // INIT
 // ═══════════════════════════════════════════════════════════════
 async function init() {
+  showView('pin');
   if (S.token) {
-    showView('dashboard');
     try {
       await checkInventoryAndRedirect();
     } catch(e) {
       doLogout(true);
+      setTimeout(()=>document.getElementById('pin-input').focus(), 200);
     }
   } else {
-    showView('pin');
-    document.getElementById('header').style.display = 'none';
     setTimeout(()=>document.getElementById('pin-input').focus(), 200);
   }
 }
