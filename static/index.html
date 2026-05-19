@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -812,7 +812,7 @@ async function renderDashboard() {
       if (pending > 0) chips += `<span class="chip chip-muted">⏳ ${pending}</span>`;
 
       html += `
-        <div class="space-card ${isDone?'done':''}" onclick="openSpace(${JSON.stringify(esc(sp.space))})">
+        <div class="space-card ${isDone?'done':''}" onclick="openSpace(${esc(JSON.stringify(sp.space))})">
           <div class="space-icon">🏢</div>
           <div class="space-info">
             <div class="space-name">${esc(sp.space)}</div>
@@ -1121,7 +1121,7 @@ function renderSearchResults(results) {
         ? `<span class="item-status-badge status-${STATUS_COLOR[st]}">${STATUS_ICON[st]} ${STATUS_LABEL[st]}</span>`
         : `<span class="item-status-badge pending">Pendiente</span>`;
       html += `
-        <div class="item-card ${colorClass}" style="cursor:pointer" onclick="openSpace('${esc(space)}')">
+        <div class="item-card ${colorClass}" style="cursor:pointer" onclick="openSpace(${esc(JSON.stringify(space))})">
           <div class="item-header">
             <div class="item-icon ${st?'status-'+STATUS_COLOR[st]:'pending'}">${st?STATUS_ICON[st]:'⬜'}</div>
             <div class="item-body">
