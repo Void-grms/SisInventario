@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1E40AF">
+<title>Inventario CSMC Renacer</title>
+<style>
+:root {
+  --primary:       #1E40AF;
+  --primary-dark:  #1e3a8a;
+  --primary-light: #DBEAFE;
+  --success:       #059669;
+  --success-bg:    #D1FAE5;
+  --danger:        #DC2626;
+  --danger-bg:     #FEE2E2;
+  --warning:       #D97706;
+  --warning-bg:    #FEF3C7;
+  --caution:       #CA8A04;
+  --caution-bg:    #FEF9C3;
+  --bg:            #EFF6FF;
+  --card:          #FFFFFF;
+  --text:          #1E293B;
+  --muted:         #64748B;
+  --border:        #E2E8F0;
+  --radius:        14px;
+  --shadow:        0 1px 4px rgba(0,0,0,.10);
+  --header-h:      56px;
+  --nav-h:         66px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+     background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── Layout ── */
+#app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;display:flex;flex-direction:column}
+#content{flex:1;padding-top:var(--header-h);padding-bottom:var(--nav-h);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{display:none;min-height:calc(100vh - var(--header-h) - var(--nav-h))}
+.view.active{display:block}
+
+/* ── Header ── */
+#header{position:fixed;top:0;left:50%;transform:translateX(-50%);
+        width:100%;max-width:480px;height:var(--header-h);
+        background:var(--primary);color:#fff;
+        display:flex;align-items:center;padding:0 16px;gap:10px;z-index:200;
+        box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#header-back{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;
+             padding:6px;display:none;margin-right:2px;line-height:1}
+#header-title{font-size:17px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#header-actions{display:flex;gap:4px}
+.header-btn{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;
+            padding:6px 10px;cursor:pointer;font-size:14px;font-weight:500;transition:background .15s}
+.header-btn:active{background:rgba(255,255,255,.25)}
+
+/* ── Bottom Nav ── */
+#bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+            width:100%;max-width:480px;height:var(--nav-h);
+            background:#fff;border-top:1px solid var(--border);
+            display:none;z-index:200;
+            box-shadow:0 -2px 12px rgba(0,0,0,.06)}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+          gap:3px;cursor:pointer;color:var(--muted);transition:color .15s;
+          border:none;background:none;padding:8px 4px}
+.nav-item.active{color:var(--primary)}
+.nav-icon{font-size:22px;line-height:1}
+.nav-label{font-size:11px;font-weight:600}
+
+/* ── Loader & Toast ── */
+#loader{display:none;position:fixed;inset:0;background:rgba(255,255,255,.7);
+        z-index:999;align-items:center;justify-content:center}
+#loader.show{display:flex}
+.spinner{width:40px;height:40px;border:4px solid var(--primary-light);
+         border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:calc(var(--nav-h) + 12px);left:50%;transform:translateX(-50%);
+       background:#1E293B;color:#fff;padding:11px 20px;border-radius:100px;
+       font-size:14px;font-weight:500;z-index:500;opacity:0;
+       transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:90vw}
+#toast.show{opacity:1}
+
+/* ── PIN Screen ── */
+#view-pin{display:flex;flex-direction:column;align-items:center;justify-content:center;
+          min-height:100vh;padding:32px 24px;background:linear-gradient(160deg,#1E40AF 0%,#2563EB 100%)}
+.pin-logo{font-size:52px;margin-bottom:12px}
+.pin-title{color:#fff;font-size:22px;font-weight:700;text-align:center;margin-bottom:4px}
+.pin-subtitle{color:rgba(255,255,255,.75);font-size:14px;text-align:center;margin-bottom:36px}
+.pin-box{background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:340px;
+         box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.pin-label{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:8px;text-align:center}
+.pin-input-wrap{position:relative;margin-bottom:16px}
+#pin-input{width:100%;padding:14px 16px;border:2px solid var(--border);border-radius:12px;
+           font-size:24px;text-align:center;letter-spacing:8px;outline:none;
+           transition:border-color .2s;background:#fff}
+#pin-input:focus{border-color:var(--primary)}
+.pin-btn{width:100%;padding:15px;background:var(--primary);color:#fff;border:none;
+         border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:background .15s}
+.pin-btn:active{background:var(--primary-dark)}
+.pin-error{color:var(--danger);font-size:13px;text-align:center;margin-top:10px;min-height:18px}
+.pin-default{color:var(--muted);font-size:12px;text-align:center;margin-top:14px}
+
+/* ── Upload Screen ── */
+#view-upload{padding:24px 16px}
+.upload-card{background:#fff;border-radius:var(--radius);padding:28px 20px;text-align:center;
+             box-shadow:var(--shadow)}
+.upload-icon{font-size:48px;margin-bottom:16px}
+.upload-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.upload-desc{color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.5}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:32px 16px;
+             cursor:pointer;transition:border-color .2s;margin-bottom:16px;position:relative}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--primary);background:var(--primary-light)}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.upload-zone-text{pointer-events:none}
+.upload-zone-icon{font-size:32px;margin-bottom:8px}
+.upload-zone-label{font-size:15px;font-weight:600;color:var(--text);margin-bottom:4px}
+.upload-zone-hint{font-size:12px;color:var(--muted)}
+.selected-file{background:var(--primary-light);border-radius:8px;padding:10px 14px;
+               font-size:13px;color:var(--primary);font-weight:500;margin-bottom:14px;display:none}
+.btn-primary{width:100%;padding:15px;background:var(--primary);color:#fff;border:none;
+             border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:background .15s}
+.btn-primary:active{background:var(--primary-dark)}
+.btn-primary:disabled{background:var(--muted);cursor:not-allowed}
+
+/* ── Dashboard ── */
+#view-dashboard{padding:16px}
+.section-title{font-size:12px;font-weight:700;text-transform:uppercase;
+               letter-spacing:.06em;color:var(--muted);margin:12px 0 8px}
+.global-card{background:var(--primary);color:#fff;border-radius:var(--radius);
+             padding:20px;margin-bottom:20px;box-shadow:0 4px 16px rgba(30,64,175,.3)}
+.global-progress-label{font-size:13px;font-weight:600;opacity:.85;margin-bottom:4px}
+.global-fraction{font-size:32px;font-weight:800;margin-bottom:10px}
+.global-bar{background:rgba(255,255,255,.25);border-radius:100px;height:8px;margin-bottom:14px}
+.global-bar-fill{background:#fff;height:100%;border-radius:100px;transition:width .5s ease}
+.global-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gstat{text-align:center}
+.gstat-val{font-size:18px;font-weight:800}
+.gstat-lbl{font-size:10px;opacity:.8;font-weight:500}
+.space-card{background:#fff;border-radius:var(--radius);padding:16px;
+            margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;
+            display:flex;align-items:center;gap:12px;
+            transition:transform .1s,box-shadow .1s;border:1px solid transparent}
+.space-card:active{transform:scale(.98);box-shadow:none}
+.space-card.done{border-color:var(--success)}
+.space-icon{width:44px;height:44px;border-radius:12px;background:var(--primary-light);
+            display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.space-info{flex:1;min-width:0}
+.space-name{font-size:15px;font-weight:700;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.space-meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.space-bar{background:var(--border);border-radius:100px;height:5px;margin-bottom:4px}
+.space-bar-fill{height:100%;border-radius:100px;transition:width .4s ease;background:var(--primary)}
+.space-bar-fill.done{background:var(--success)}
+.space-pct{font-size:11px;color:var(--muted);font-weight:600}
+.space-arrow{color:var(--muted);font-size:18px;flex-shrink:0}
+.space-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:10px;font-weight:700;padding:2px 7px;border-radius:100px}
+.chip-success{background:var(--success-bg);color:var(--success)}
+.chip-danger{background:var(--danger-bg);color:var(--danger)}
+.chip-warning{background:var(--warning-bg);color:var(--warning)}
+.chip-caution{background:var(--caution-bg);color:var(--caution)}
+.chip-muted{background:var(--border);color:var(--muted)}
+
+/* ── Space View ── */
+#view-space{padding:16px}
+.space-search-bar{background:#fff;border-radius:12px;border:1.5px solid var(--border);
+                  display:flex;align-items:center;padding:0 12px;margin-bottom:14px;
+                  gap:8px;box-shadow:var(--shadow)}
+.space-search-bar input{flex:1;border:none;outline:none;padding:12px 0;font-size:15px;background:transparent}
+.space-search-bar span{font-size:18px;color:var(--muted)}
+.filter-bar{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px}
+.filter-btn{padding:6px 14px;border-radius:100px;border:1.5px solid var(--border);
+            background:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;
+            color:var(--muted);transition:all .15s}
+.filter-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.items-count{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:10px}
+
+/* ── Item Card ── */
+.item-card{background:#fff;border-radius:var(--radius);margin-bottom:8px;
+           box-shadow:var(--shadow);overflow:hidden;border-left:4px solid transparent;
+           transition:border-color .2s}
+.item-card.status-success{border-left-color:var(--success)}
+.item-card.status-danger{border-left-color:var(--danger)}
+.item-card.status-warning{border-left-color:var(--warning)}
+.item-card.status-caution{border-left-color:var(--caution)}
+.item-header{padding:13px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:10px;
+             user-select:none}
+.item-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;
+           justify-content:center;font-size:16px;flex-shrink:0;margin-top:1px}
+.item-icon.pending{background:#F1F5F9}
+.item-icon.status-success{background:var(--success-bg)}
+.item-icon.status-danger{background:var(--danger-bg)}
+.item-icon.status-warning{background:var(--warning-bg)}
+.item-icon.status-caution{background:var(--caution-bg)}
+.item-body{flex:1;min-width:0}
+.item-code{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;
+           letter-spacing:.04em;margin-bottom:2px}
+.item-desc{font-size:14px;font-weight:600;line-height:1.3;margin-bottom:3px}
+.item-status-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:100px;display:inline-block}
+.item-status-badge.pending{background:#F1F5F9;color:var(--muted)}
+.item-status-badge.status-success{background:var(--success-bg);color:var(--success)}
+.item-status-badge.status-danger{background:var(--danger-bg);color:var(--danger)}
+.item-status-badge.status-warning{background:var(--warning-bg);color:var(--warning)}
+.item-status-badge.status-caution{background:var(--caution-bg);color:var(--caution)}
+.item-new-loc{font-size:11px;color:var(--muted);margin-top:2px}
+.item-chevron{color:var(--muted);font-size:14px;flex-shrink:0;margin-top:2px;transition:transform .2s}
+.item-chevron.open{transform:rotate(180deg)}
+
+/* ── Item Expanded Panel ── */
+.item-panel{border-top:1px solid var(--border);padding:14px}
+.item-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.item-detail-field{background:#F8FAFC;border-radius:8px;padding:8px 10px}
+.item-detail-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;
+                   letter-spacing:.04em;margin-bottom:2px}
+.item-detail-value{font-size:13px;font-weight:500;word-break:break-word}
+.item-detail-field.full{grid-column:1/-1}
+.verify-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;
+              letter-spacing:.04em;margin-bottom:8px}
+.verify-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.vbtn{padding:12px 6px;border-radius:10px;border:2px solid var(--border);
+      background:#fff;cursor:pointer;text-align:center;transition:all .15s;font-weight:600}
+.vbtn:active{opacity:.7}
+.vbtn.selected-conforme{background:var(--success-bg);border-color:var(--success);color:var(--success)}
+.vbtn.selected-no_encontrado{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+.vbtn.selected-cambiado{background:var(--warning-bg);border-color:var(--warning);color:var(--warning)}
+.vbtn.selected-danado{background:var(--caution-bg);border-color:var(--caution);color:var(--caution)}
+.vbtn-icon{font-size:20px;margin-bottom:3px}
+.vbtn-label{font-size:11px;line-height:1.2}
+.location-wrap{margin-bottom:10px}
+.location-wrap label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}
+.location-wrap input{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;
+                     font-size:14px;outline:none;transition:border-color .2s}
+.location-wrap input:focus{border-color:var(--primary)}
+.obs-wrap{margin-bottom:10px}
+.obs-toggle{font-size:12px;color:var(--primary);font-weight:600;cursor:pointer;background:none;
+            border:none;padding:0;text-decoration:underline}
+.obs-field{display:none;margin-top:8px}
+.obs-field.show{display:block}
+.obs-field textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;
+                    font-size:13px;outline:none;resize:none;height:72px;transition:border-color .2s}
+.obs-field textarea:focus{border-color:var(--primary)}
+.action-row{display:flex;gap:8px}
+.btn-save{flex:1;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:10px;
+          font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
+.btn-save:active{background:var(--primary-dark)}
+.btn-reset{padding:12px 16px;background:#F1F5F9;color:var(--muted);border:none;border-radius:10px;
+           font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn-reset:active{background:var(--border)}
+
+/* ── Search View ── */
+#view-search{padding:16px}
+.search-bar{background:#fff;border-radius:12px;border:1.5px solid var(--border);
+            display:flex;align-items:center;padding:0 12px;margin-bottom:16px;
+            gap:8px;box-shadow:var(--shadow)}
+.search-bar input{flex:1;border:none;outline:none;padding:13px 0;font-size:16px;background:transparent}
+.search-bar span{font-size:20px;color:var(--muted)}
+.search-hint{text-align:center;color:var(--muted);font-size:14px;padding:40px 0}
+.search-group-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+                    color:var(--muted);padding:10px 4px 6px}
+
+/* ── Report View ── */
+#view-report{padding:16px}
+.report-loading{text-align:center;padding:60px 0;color:var(--muted)}
+.report-summary{background:var(--primary);color:#fff;border-radius:var(--radius);
+                padding:20px;margin-bottom:16px;box-shadow:0 4px 16px rgba(30,64,175,.3)}
+.report-summary h2{font-size:17px;font-weight:700;margin-bottom:16px;opacity:.9}
+.report-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.report-stat{background:rgba(255,255,255,.15);border-radius:10px;padding:12px;text-align:center}
+.report-stat-val{font-size:26px;font-weight:800}
+.report-stat-lbl{font-size:11px;opacity:.85;font-weight:500;margin-top:2px}
+.report-section{background:#fff;border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.report-section h3{font-size:15px;font-weight:700;margin-bottom:12px}
+.report-table{width:100%;border-collapse:collapse;font-size:12px}
+.report-table th{text-align:left;padding:6px 8px;color:var(--muted);font-weight:700;
+                 border-bottom:2px solid var(--border);font-size:11px;text-transform:uppercase}
+.report-table td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.report-table tr:last-child td{border-bottom:none}
+.report-table tr:hover td{background:#F8FAFC}
+.pbar-mini{background:var(--border);border-radius:100px;height:6px;min-width:60px;margin-top:3px}
+.pbar-mini-fill{height:100%;border-radius:100px;background:var(--primary);transition:width .4s}
+.pbar-mini-fill.done{background:var(--success)}
+.export-btns{display:flex;gap:10px;margin-bottom:16px}
+.btn-export{flex:1;padding:14px;border:2px solid var(--primary);color:var(--primary);
+            background:#fff;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;
+            display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+.btn-export:active{background:var(--primary-light)}
+.btn-export.solid{background:var(--primary);color:#fff}
+.btn-export.solid:active{background:var(--primary-dark)}
+.issues-list{font-size:13px}
+.issue-row{padding:8px 0;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px}
+.issue-row:last-child{border-bottom:none}
+.issue-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:100px;flex-shrink:0;margin-top:1px}
+.issue-text{flex:1;min-width:0}
+.issue-name{font-weight:600;margin-bottom:1px;font-size:13px}
+.issue-sub{color:var(--muted);font-size:12px}
+
+/* ── Settings View ── */
+#view-settings{padding:16px}
+.settings-card{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:12px}
+.settings-card h3{font-size:15px;font-weight:700;margin-bottom:16px}
+.field-group{margin-bottom:14px}
+.field-label{font-size:13px;font-weight:600;margin-bottom:6px;display:block;color:var(--text)}
+.field-input{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;
+             font-size:15px;outline:none;transition:border-color .2s}
+.field-input:focus{border-color:var(--primary)}
+.btn-action{width:100%;padding:13px;border:none;border-radius:10px;font-size:15px;
+            font-weight:700;cursor:pointer;transition:background .15s}
+.btn-danger{background:var(--danger-bg);color:var(--danger)}
+.btn-danger:active{background:#FCA5A5}
+
+/* ── Empty State ── */
+.empty{text-align:center;padding:48px 16px;color:var(--muted)}
+.empty-icon{font-size:44px;margin-bottom:12px}
+.empty h3{font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px}
+.empty p{font-size:14px;line-height:1.5}
+
+/* ── Print ── */
+@media print{
+  #header,#bottom-nav,#loader,#toast,.export-btns,.btn-reset,.btn-save,.filter-bar,.space-search-bar{display:none!important}
+  #content{padding:0!important}
+  .view{display:block!important}
+  #view-report{padding:0}
+  .report-summary{background:none!important;color:#000!important;border:2px solid #000;print-color-adjust:exact}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Loader -->
+  <div id="loader"><div class="spinner"></div></div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Header -->
+  <header id="header">
+    <button id="header-back" onclick="goBack()">&#8592;</button>
+    <span id="header-title">🏥 CSMC Renacer</span>
+    <div id="header-actions"></div>
+  </header>
+
+  <!-- Content -->
+  <main id="content">
+
+    <!-- PIN -->
+    <div id="view-pin" class="view active">
+      <div class="pin-logo">🏥</div>
+      <div class="pin-title">Inventario CSMC Renacer</div>
+      <div class="pin-subtitle">Sistema de Verificación de Implementos</div>
+      <div class="pin-box">
+        <div class="pin-label">Ingresa tu PIN</div>
+        <div class="pin-input-wrap">
+          <input id="pin-input" type="password" inputmode="numeric" maxlength="20"
+                 placeholder="••••" autocomplete="current-password"
+                 onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="pin-btn" onclick="doLogin()">Ingresar</button>
+        <div class="pin-error" id="pin-error"></div>
+        <div class="pin-default">PIN por defecto: 1234</div>
+      </div>
+    </div>
+
+    <!-- Upload -->
+    <div id="view-upload" class="view">
+      <div style="padding:24px 16px">
+        <div class="upload-card">
+          <div class="upload-icon">📂</div>
+          <div class="upload-title">Carga el inventario</div>
+          <div class="upload-desc">Sube el archivo Excel con el inventario del CSMC Renacer para comenzar la verificación.</div>
+          <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <input type="file" id="file-input" accept=".xlsx" onchange="onFileSelected(this)">
+            <div class="upload-zone-text">
+              <div class="upload-zone-icon">📊</div>
+              <div class="upload-zone-label">Toca para seleccionar</div>
+              <div class="upload-zone-hint">Archivo .xlsx del inventario</div>
+            </div>
+          </div>
+          <div class="selected-file" id="selected-file-name">📄 </div>
+          <button class="btn-primary" id="upload-btn" disabled onclick="doUpload()">Subir inventario</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="view-dashboard" class="view">
+      <div style="padding:16px" id="dashboard-content">
+        <div class="empty"><div class="spinner"></div></div>
+      </div>
+    </div>
+
+    <!-- Space -->
+    <div id="view-space" class="view">
+      <div style="padding:16px" id="space-content"></div>
+    </div>
+
+    <!-- Search -->
+    <div id="view-search" class="view">
+      <div style="padding:16px">
+        <div class="search-bar">
+          <span>🔍</span>
+          <input type="search" id="search-input" placeholder="Buscar por nombre, código o serie..."
+                 oninput="debounceSearch(this.value)" autocomplete="off">
+        </div>
+        <div id="search-results"><div class="search-hint">Escribe al menos 2 caracteres para buscar</div></div>
+      </div>
+    </div>
+
+    <!-- Report -->
+    <div id="view-report" class="view">
+      <div id="report-content" style="padding:16px">
+        <div class="report-loading">Cargando reporte...</div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="view-settings" class="view">
+      <div style="padding:16px">
+        <div class="settings-card">
+          <h3>🔐 Cambiar PIN</h3>
+          <div class="field-group">
+            <label class="field-label">PIN actual</label>
+            <input class="field-input" type="password" id="set-current-pin" placeholder="PIN actual" inputmode="numeric">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Nuevo PIN</label>
+            <input class="field-input" type="password" id="set-new-pin" placeholder="Nuevo PIN (mín. 4 caracteres)" inputmode="numeric">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Confirmar nuevo PIN</label>
+            <input class="field-input" type="password" id="set-confirm-pin" placeholder="Repetir nuevo PIN" inputmode="numeric">
+          </div>
+          <button class="btn-action btn-primary" style="background:var(--primary);color:#fff" onclick="doChangePin()">Cambiar PIN</button>
+        </div>
+        <div class="settings-card">
+          <h3>📂 Actualizar inventario</h3>
+          <div class="upload-zone" style="margin-bottom:14px" onclick="document.getElementById('refile-input').click()">
+            <input type="file" id="refile-input" accept=".xlsx" onchange="onRefileSelected(this)">
+            <div class="upload-zone-text">
+              <div class="upload-zone-icon">📊</div>
+              <div class="upload-zone-label">Seleccionar nuevo Excel</div>
+              <div class="upload-zone-hint">Esto borrará el progreso actual</div>
+            </div>
+          </div>
+          <div class="selected-file" id="refile-name">📄 </div>
+          <button class="btn-action btn-primary" id="refile-btn" disabled style="background:var(--primary);color:#fff" onclick="doReupload()">Actualizar inventario</button>
+        </div>
+        <div class="settings-card">
+          <h3>🚪 Sesión</h3>
+          <button class="btn-action btn-danger" onclick="doLogout()">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav id="bottom-nav">
+    <button class="nav-item" id="nav-espacios" onclick="navigateTo('dashboard')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Espacios</span>
+    </button>
+    <button class="nav-item" id="nav-search" onclick="navigateTo('search')">
+      <span class="nav-icon">🔍</span>
+      <span class="nav-label">Buscar</span>
+    </button>
+    <button class="nav-item" id="nav-report" onclick="navigateTo('report')">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Reporte</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="navigateTo('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Ajustes</span>
+    </button>
+  </nav>
+
+</div>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+const S = {
+  token: localStorage.getItem('inv_token'),
+  view: 'pin',
+  spaces: [],
+  currentSpace: null,
+  items: [],
+  expandedId: null,
+  pendingStatus: null,     // status selected but not saved yet
+  filter: 'all',
+  localFilter: '',
+  searchQuery: '',
+  searchResults: [],
+  report: null,
+  refileData: null,
+};
+
+// ═══════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════
+const STATUS_LABEL = {
+  conforme:      'Conforme',
+  no_encontrado: 'No encontrado',
+  cambiado:      'Cambiado de ubic.',
+  danado:        'Dañado',
+};
+const STATUS_ICON = {
+  conforme:      '✅',
+  no_encontrado: '❌',
+  cambiado:      '📍',
+  danado:        '⚠️',
+};
+const STATUS_COLOR = {
+  conforme:      'success',
+  no_encontrado: 'danger',
+  cambiado:      'warning',
+  danado:        'caution',
+};
+const NAV_MAP = {
+  dashboard: 'nav-espacios',
+  search:    'nav-search',
+  report:    'nav-report',
+  settings:  'nav-settings',
+};
+
+// ═══════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function setLoading(on) {
+  document.getElementById('loader').classList.toggle('show', on);
+}
+let toastTimer;
+function toast(msg, duration=2200) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), duration);
+}
+function pct(v, t) { return t ? Math.round((v/t)*100) : 0; }
+function fmt(v) { return v==null ? '—' : String(v)||'—'; }
+
+// ═══════════════════════════════════════════════════════════════
+// API
+// ═══════════════════════════════════════════════════════════════
+async function api(method, path, body=null, isForm=false) {
+  const headers = { 'X-Session-Token': S.token || '' };
+  if (!isForm && body) headers['Content-Type'] = 'application/json';
+  const opts = { method, headers };
+  if (body) opts.body = isForm ? body : JSON.stringify(body);
+  setLoading(true);
+  try {
+    const res = await fetch(path, opts);
+    if (res.status === 401) { doLogout(true); return null; }
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Error');
+      return data;
+    }
+    if (!res.ok) throw new Error('Error en la solicitud');
+    return res;
+  } catch(e) {
+    toast('❌ ' + e.message);
+    throw e;
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + name);
+  if (el) el.classList.add('active');
+  S.view = name;
+
+  const pinViews = ['pin','upload'];
+  const isMain = !pinViews.includes(name);
+  document.getElementById('bottom-nav').style.display = isMain ? 'flex' : 'none';
+  document.getElementById('header-back').style.display = 'none';
+
+  // Update nav active
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (NAV_MAP[name]) document.getElementById(NAV_MAP[name])?.classList.add('active');
+
+  // Header
+  const titles = {
+    pin: '🏥 CSMC Renacer',
+    upload: '📂 Cargar Inventario',
+    dashboard: '🏥 CSMC Renacer',
+    space: '←',
+    search: '🔍 Buscar',
+    report: '📊 Reporte',
+    settings: '⚙️ Ajustes',
+  };
+  document.getElementById('header-title').textContent = titles[name] || '';
+  document.getElementById('header-actions').innerHTML = '';
+
+  if (name === 'pin' || name === 'upload') {
+    document.getElementById('header').style.display = 'none';
+  } else {
+    document.getElementById('header').style.display = 'flex';
+  }
+}
+
+async function navigateTo(view) {
+  S.expandedId = null;
+  S.pendingStatus = null;
+  showView(view);
+  if (view === 'dashboard') await renderDashboard();
+  else if (view === 'report') await renderReport();
+  else if (view === 'search') {
+    document.getElementById('search-input').value = '';
+    document.getElementById('search-results').innerHTML = '<div class="search-hint">Escribe al menos 2 caracteres para buscar</div>';
+  }
+}
+
+function goBack() {
+  if (S.view === 'space') navigateTo('dashboard');
+  else navigateTo('dashboard');
+}
+
+async function openSpace(space) {
+  S.currentSpace = space;
+  S.expandedId = null;
+  S.pendingStatus = null;
+  S.filter = 'all';
+  S.localFilter = '';
+  showView('space');
+  document.getElementById('header-title').textContent = space;
+  document.getElementById('header-back').style.display = 'block';
+  await loadSpaceItems(space);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════════
+async function doLogin() {
+  const pin = document.getElementById('pin-input').value.trim();
+  document.getElementById('pin-error').textContent = '';
+  if (!pin) { document.getElementById('pin-error').textContent = 'Ingresa tu PIN'; return; }
+  try {
+    const data = await api('POST', '/api/auth/login', { pin });
+    if (!data) return;
+    S.token = data.token;
+    localStorage.setItem('inv_token', data.token);
+    document.getElementById('pin-input').value = '';
+    await checkInventoryAndRedirect();
+  } catch(e) {
+    document.getElementById('pin-error').textContent = e.message;
+  }
+}
+
+function doLogout(silent=false) {
+  S.token = null;
+  localStorage.removeItem('inv_token');
+  showView('pin');
+  if (!silent) toast('Sesión cerrada');
+}
+
+async function checkInventoryAndRedirect() {
+  try {
+    const st = await api('GET', '/api/inventory/status');
+    if (!st) return;
+    if (!st.loaded) { showView('upload'); return; }
+    await loadAndShowDashboard();
+  } catch(e) { showView('upload'); }
+}
+
+async function doChangePin() {
+  const cur  = document.getElementById('set-current-pin').value;
+  const nw   = document.getElementById('set-new-pin').value;
+  const conf = document.getElementById('set-confirm-pin').value;
+  if (!cur || !nw || !conf) { toast('Completa todos los campos'); return; }
+  if (nw !== conf) { toast('Los PINs no coinciden'); return; }
+  if (nw.length < 4) { toast('El PIN debe tener al menos 4 caracteres'); return; }
+  try {
+    await api('POST', '/api/auth/change-pin', { current_pin: cur, new_pin: nw });
+    toast('✅ PIN actualizado');
+    ['set-current-pin','set-new-pin','set-confirm-pin'].forEach(id => document.getElementById(id).value='');
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UPLOAD
+// ═══════════════════════════════════════════════════════════════
+let uploadFile = null;
+function onFileSelected(input) {
+  uploadFile = input.files[0];
+  if (!uploadFile) return;
+  const n = document.getElementById('selected-file-name');
+  n.textContent = '📄 ' + uploadFile.name;
+  n.style.display = 'block';
+  document.getElementById('upload-btn').disabled = false;
+}
+async function doUpload() {
+  if (!uploadFile) return;
+  const fd = new FormData();
+  fd.append('file', uploadFile);
+  try {
+    const data = await api('POST', '/api/inventory/upload', fd, true);
+    if (!data) return;
+    toast(`✅ ${data.spaces} espacios, ${data.total_items} implementos cargados`);
+    uploadFile = null;
+    await loadAndShowDashboard();
+  } catch(e) {}
+}
+
+// Settings re-upload
+let refileFile = null;
+function onRefileSelected(input) {
+  refileFile = input.files[0];
+  if (!refileFile) return;
+  const n = document.getElementById('refile-name');
+  n.textContent = '📄 ' + refileFile.name;
+  n.style.display = 'block';
+  document.getElementById('refile-btn').disabled = false;
+}
+async function doReupload() {
+  if (!refileFile) return;
+  if (!confirm('⚠️ Esto borrará el progreso de verificación actual. ¿Continuar?')) return;
+  const fd = new FormData();
+  fd.append('file', refileFile);
+  try {
+    const data = await api('POST', '/api/inventory/upload', fd, true);
+    if (!data) return;
+    toast(`✅ Inventario actualizado: ${data.spaces} espacios, ${data.total_items} implementos`);
+    refileFile = null;
+    document.getElementById('refile-btn').disabled = true;
+    document.getElementById('refile-name').style.display = 'none';
+    await navigateTo('dashboard');
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+async function loadAndShowDashboard() {
+  showView('dashboard');
+  await renderDashboard();
+}
+
+async function renderDashboard() {
+  document.getElementById('dashboard-content').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const spaces = await api('GET', '/api/spaces');
+    if (!spaces) return;
+    S.spaces = spaces;
+
+    const totalItems    = spaces.reduce((a,s)=>a+s.total,0);
+    const totalVerified = spaces.reduce((a,s)=>a+s.verified,0);
+    const totalConf     = spaces.reduce((a,s)=>a+(s.conforme||0),0);
+    const totalNoe      = spaces.reduce((a,s)=>a+(s.no_encontrado||0),0);
+    const totalCamb     = spaces.reduce((a,s)=>a+(s.cambiado||0),0);
+    const totalDan      = spaces.reduce((a,s)=>a+(s.danado||0),0);
+    const totalPct      = pct(totalVerified, totalItems);
+
+    let html = `
+      <div class="global-card">
+        <div class="global-progress-label">Progreso global</div>
+        <div class="global-fraction">${totalVerified} <span style="font-size:18px;opacity:.7">/ ${totalItems}</span></div>
+        <div class="global-bar"><div class="global-bar-fill" style="width:${totalPct}%"></div></div>
+        <div class="global-stats">
+          <div class="gstat"><div class="gstat-val">${totalConf}</div><div class="gstat-lbl">Conformes</div></div>
+          <div class="gstat"><div class="gstat-val">${totalNoe}</div><div class="gstat-lbl">No encontrados</div></div>
+          <div class="gstat"><div class="gstat-val">${totalCamb}</div><div class="gstat-lbl">Cambiados</div></div>
+          <div class="gstat"><div class="gstat-val">${totalDan}</div><div class="gstat-lbl">Dañados</div></div>
+        </div>
+      </div>
+      <div class="section-title">Espacios (${spaces.length})</div>
+    `;
+
+    spaces.forEach(sp => {
+      const p = pct(sp.verified, sp.total);
+      const isDone = sp.verified === sp.total && sp.total > 0;
+      let chips = '';
+      if (sp.conforme)      chips += `<span class="chip chip-success">✅ ${sp.conforme}</span>`;
+      if (sp.no_encontrado) chips += `<span class="chip chip-danger">❌ ${sp.no_encontrado}</span>`;
+      if (sp.cambiado)      chips += `<span class="chip chip-warning">📍 ${sp.cambiado}</span>`;
+      if (sp.danado)        chips += `<span class="chip chip-caution">⚠️ ${sp.danado}</span>`;
+      const pending = sp.total - sp.verified;
+      if (pending > 0) chips += `<span class="chip chip-muted">⏳ ${pending}</span>`;
+
+      html += `
+        <div class="space-card ${isDone?'done':''}" onclick="openSpace(${JSON.stringify(esc(sp.space))})">
+          <div class="space-icon">🏢</div>
+          <div class="space-info">
+            <div class="space-name">${esc(sp.space)}</div>
+            <div class="space-meta">${sp.verified} de ${sp.total} verificados</div>
+            <div class="space-bar"><div class="space-bar-fill ${isDone?'done':''}" style="width:${p}%"></div></div>
+            <div class="space-pct">${p}%</div>
+            <div class="space-chips">${chips}</div>
+          </div>
+          <div class="space-arrow">›</div>
+        </div>`;
+    });
+
+    document.getElementById('dashboard-content').innerHTML = html;
+  } catch(e) {
+    document.getElementById('dashboard-content').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><h3>Error al cargar</h3><p>'+esc(e.message)+'</p></div>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SPACE VIEW
+// ═══════════════════════════════════════════════════════════════
+async function loadSpaceItems(space) {
+  document.getElementById('space-content').innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  try {
+    const items = await api('GET', `/api/spaces/${encodeURIComponent(space)}`);
+    if (!items) return;
+    S.items = items;
+    renderSpaceContent();
+  } catch(e) {}
+}
+
+function renderSpaceContent() {
+  const items = S.items;
+  let filtered = items;
+
+  // Apply filter tab
+  if (S.filter === 'pending')    filtered = items.filter(i=>!i.ver_status);
+  else if (S.filter === 'done')  filtered = items.filter(i=>i.ver_status);
+  else if (S.filter === 'issues')filtered = items.filter(i=>i.ver_status && i.ver_status!=='conforme');
+
+  // Apply local search
+  if (S.localFilter.trim().length > 1) {
+    const q = S.localFilter.trim().toLowerCase();
+    filtered = filtered.filter(i =>
+      (i.descripcion||'').toLowerCase().includes(q) ||
+      (i.codigo||'').toLowerCase().includes(q) ||
+      (i.serie||'').toLowerCase().includes(q)
+    );
+  }
+
+  const total    = items.length;
+  const verified = items.filter(i=>i.ver_status).length;
+  const pending  = total - verified;
+
+  let html = `
+    <div class="space-search-bar">
+      <span>🔍</span>
+      <input type="search" placeholder="Filtrar en este espacio..." value="${esc(S.localFilter)}"
+             oninput="S.localFilter=this.value;renderSpaceContent()" autocomplete="off">
+    </div>
+    <div class="filter-bar">
+      <button class="filter-btn ${S.filter==='all'?'active':''}"     onclick="S.filter='all';renderSpaceContent()">Todos (${total})</button>
+      <button class="filter-btn ${S.filter==='pending'?'active':''}" onclick="S.filter='pending';renderSpaceContent()">Pendientes (${pending})</button>
+      <button class="filter-btn ${S.filter==='done'?'active':''}"    onclick="S.filter='done';renderSpaceContent()">Verificados (${verified})</button>
+      <button class="filter-btn ${S.filter==='issues'?'active':''}"  onclick="S.filter='issues';renderSpaceContent()">Con alerta</button>
+    </div>
+    <div class="items-count">${filtered.length} implemento${filtered.length!==1?'s':''}</div>
+  `;
+
+  if (filtered.length === 0) {
+    html += '<div class="empty"><div class="empty-icon">🔎</div><h3>Sin resultados</h3><p>Prueba con otro filtro o búsqueda</p></div>';
+  } else {
+    filtered.forEach(item => { html += renderItemCard(item); });
+  }
+
+  document.getElementById('space-content').innerHTML = html;
+}
+
+function renderItemCard(item) {
+  const st = item.ver_status;
+  const colorClass = st ? `status-${STATUS_COLOR[st]}` : '';
+  const isExpanded = S.expandedId === item.id;
+
+  const iconHtml = st
+    ? `<div class="item-icon status-${STATUS_COLOR[st]}">${STATUS_ICON[st]}</div>`
+    : `<div class="item-icon pending">⬜</div>`;
+
+  const badgeHtml = st
+    ? `<span class="item-status-badge status-${STATUS_COLOR[st]}">${STATUS_ICON[st]} ${STATUS_LABEL[st]}</span>`
+    : `<span class="item-status-badge pending">Pendiente</span>`;
+
+  const newLocHtml = (st === 'cambiado' && item.nueva_ubicacion)
+    ? `<div class="item-new-loc">→ ${esc(item.nueva_ubicacion)}</div>` : '';
+
+  let panelHtml = '';
+  if (isExpanded) {
+    panelHtml = renderItemPanel(item);
+  }
+
+  return `
+    <div class="item-card ${colorClass}" id="icard-${item.id}">
+      <div class="item-header" onclick="toggleItem(${item.id})">
+        ${iconHtml}
+        <div class="item-body">
+          ${item.codigo ? `<div class="item-code">${esc(item.codigo)}</div>` : ''}
+          <div class="item-desc">${esc(item.descripcion || '(Sin descripción)')}</div>
+          ${badgeHtml}
+          ${newLocHtml}
+        </div>
+        <div class="item-chevron ${isExpanded?'open'}">▼</div>
+      </div>
+      ${panelHtml}
+    </div>`;
+}
+
+function renderItemPanel(item) {
+  const st = item.ver_status;
+  const pending = S.pendingStatus;
+
+  // Detail fields
+  let fields = '';
+  const defs = [
+    ['Código',       item.codigo],
+    ['Responsable',  item.responsable],
+    ['Modelo',       item.modelo],
+    ['Serie',        item.serie],
+    ['Medidas',      item.medidas],
+    ['Estado orig.', item.estado_orig],
+    ['Valor',        item.valor],
+    ['Ubicación orig.', item.ubicacion, true],
+  ];
+  defs.forEach(([lbl,val,full])=>{
+    if(!val) return;
+    fields += `<div class="item-detail-field ${full?'full':''}">
+      <div class="item-detail-label">${esc(lbl)}</div>
+      <div class="item-detail-value">${esc(val)}</div>
+    </div>`;
+  });
+
+  const btns = [
+    ['conforme',      '✅', 'Conforme'],
+    ['no_encontrado', '❌', 'No encontrado'],
+    ['cambiado',      '📍', 'Cambiado'],
+    ['danado',        '⚠️', 'Dañado'],
+  ].map(([s, icon, label]) => `
+    <button class="vbtn ${(pending||st)===s?'selected-'+s:''}" onclick="selectStatus(${item.id},'${s}')">
+      <div class="vbtn-icon">${icon}</div>
+      <div class="vbtn-label">${label}</div>
+    </button>`).join('');
+
+  // Cambiado: location input
+  const showLocInput = (pending||st) === 'cambiado';
+  const locVal = item.nueva_ubicacion || '';
+  const locHtml = showLocInput ? `
+    <div class="location-wrap">
+      <label>Nueva ubicación *</label>
+      <input type="text" id="loc-input-${item.id}" placeholder="Ej: Sala de espera 2"
+             value="${esc(locVal)}" autocomplete="off">
+    </div>` : '';
+
+  // Observation toggle
+  const obsVal = item.observacion || '';
+  const obsHtml = `
+    <div class="obs-wrap">
+      <button class="obs-toggle" onclick="toggleObs(${item.id})">
+        ${obsVal ? '📝 Editar observación' : '+ Agregar observación (opcional)'}
+      </button>
+      <div class="obs-field ${obsVal?'show':''}" id="obs-field-${item.id}">
+        <textarea id="obs-input-${item.id}" placeholder="Observaciones...">${esc(obsVal)}</textarea>
+      </div>
+    </div>`;
+
+  const hasPending = pending || st;
+
+  return `
+    <div class="item-panel">
+      ${fields ? `<div class="item-detail-grid">${fields}</div>` : ''}
+      <div class="verify-label">Estado de verificación</div>
+      <div class="verify-btns">${btns}</div>
+      ${locHtml}
+      ${hasPending ? obsHtml : ''}
+      <div class="action-row">
+        ${hasPending ? `<button class="btn-save" onclick="saveVerification(${item.id})">Guardar</button>` : ''}
+        ${st ? `<button class="btn-reset" onclick="resetItemVerification(${item.id})" title="Quitar verificación">↩ Quitar</button>` : ''}
+      </div>
+    </div>`;
+}
+
+function toggleItem(id) {
+  if (S.expandedId === id) {
+    S.expandedId = null;
+    S.pendingStatus = null;
+  } else {
+    S.expandedId = id;
+    S.pendingStatus = null;
+  }
+  renderSpaceContent();
+}
+
+function selectStatus(itemId, status) {
+  // If clicking the already-saved status, still set pending to allow changing
+  S.pendingStatus = status;
+  S.expandedId = itemId;
+  renderSpaceContent();
+  // Focus location input if needed
+  if (status === 'cambiado') {
+    setTimeout(() => {
+      const el = document.getElementById(`loc-input-${itemId}`);
+      if (el) el.focus();
+    }, 50);
+  }
+}
+
+function toggleObs(itemId) {
+  const f = document.getElementById(`obs-field-${itemId}`);
+  if (f) f.classList.toggle('show');
+}
+
+async function saveVerification(itemId) {
+  const status = S.pendingStatus;
+  if (!status) { toast('Selecciona un estado'); return; }
+
+  let nueva_ubicacion = null;
+  let observacion = null;
+
+  if (status === 'cambiado') {
+    const locEl = document.getElementById(`loc-input-${itemId}`);
+    nueva_ubicacion = locEl ? locEl.value.trim() : '';
+    if (!nueva_ubicacion) { toast('Indica la nueva ubicación'); locEl?.focus(); return; }
+  }
+
+  const obsEl = document.getElementById(`obs-input-${itemId}`);
+  observacion = obsEl ? obsEl.value.trim() || null : null;
+
+  try {
+    await api('POST', `/api/verify/${itemId}`, { status, nueva_ubicacion, observacion });
+    // Update local item
+    const item = S.items.find(i=>i.id===itemId);
+    if (item) {
+      item.ver_status = status;
+      item.nueva_ubicacion = nueva_ubicacion;
+      item.observacion = observacion;
+    }
+    S.expandedId = null;
+    S.pendingStatus = null;
+    toast(`✅ ${STATUS_LABEL[status]}`);
+    renderSpaceContent();
+  } catch(e) {}
+}
+
+async function resetItemVerification(itemId) {
+  try {
+    await api('DELETE', `/api/verify/${itemId}`);
+    const item = S.items.find(i=>i.id===itemId);
+    if (item) { item.ver_status = null; item.nueva_ubicacion = null; item.observacion = null; }
+    S.expandedId = null;
+    S.pendingStatus = null;
+    toast('Verificación eliminada');
+    renderSpaceContent();
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════════════════
+let searchTimer;
+function debounceSearch(q) {
+  clearTimeout(searchTimer);
+  if (q.length < 2) {
+    document.getElementById('search-results').innerHTML = '<div class="search-hint">Escribe al menos 2 caracteres</div>';
+    return;
+  }
+  searchTimer = setTimeout(() => doSearch(q), 350);
+}
+
+async function doSearch(q) {
+  try {
+    const results = await api('GET', `/api/search?q=${encodeURIComponent(q)}`);
+    if (!results) return;
+    S.searchResults = results;
+    renderSearchResults(results);
+  } catch(e) {}
+}
+
+function renderSearchResults(results) {
+  if (results.length === 0) {
+    document.getElementById('search-results').innerHTML = '<div class="search-hint">Sin resultados</div>';
+    return;
+  }
+
+  // Group by space
+  const bySpace = {};
+  results.forEach(r => {
+    if (!bySpace[r.space]) bySpace[r.space] = [];
+    bySpace[r.space].push(r);
+  });
+
+  let html = `<div style="font-size:13px;color:var(--muted);margin-bottom:12px">${results.length} resultado${results.length!==1?'s':''}</div>`;
+
+  Object.entries(bySpace).forEach(([space, items]) => {
+    html += `<div class="search-group-title">🏢 ${esc(space)}</div>`;
+    items.forEach(item => {
+      const st = item.ver_status;
+      const colorClass = st ? `status-${STATUS_COLOR[st]}` : '';
+      const badgeHtml = st
+        ? `<span class="item-status-badge status-${STATUS_COLOR[st]}">${STATUS_ICON[st]} ${STATUS_LABEL[st]}</span>`
+        : `<span class="item-status-badge pending">Pendiente</span>`;
+      html += `
+        <div class="item-card ${colorClass}" style="cursor:pointer" onclick="openSpace('${esc(space)}')">
+          <div class="item-header">
+            <div class="item-icon ${st?'status-'+STATUS_COLOR[st]:'pending'}">${st?STATUS_ICON[st]:'⬜'}</div>
+            <div class="item-body">
+              ${item.codigo ? `<div class="item-code">${esc(item.codigo)}</div>` : ''}
+              <div class="item-desc">${esc(item.descripcion||'—')}</div>
+              ${badgeHtml}
+            </div>
+            <div class="space-arrow" style="font-size:13px;color:var(--muted)">ir →</div>
+          </div>
+        </div>`;
+    });
+  });
+
+  document.getElementById('search-results').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REPORT
+// ═══════════════════════════════════════════════════════════════
+async function renderReport() {
+  document.getElementById('report-content').innerHTML = '<div class="report-loading"><div class="spinner" style="margin:0 auto 12px"></div>Generando reporte...</div>';
+  try {
+    const r = await api('GET', '/api/report');
+    if (!r) return;
+    S.report = r;
+
+    const t = r.totals;
+    const pending = t.total - t.verified;
+    const p = pct(t.verified, t.total);
+    const date = new Date(r.generated_at).toLocaleString('es-PE', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+    let html = `
+      <div class="export-btns">
+        <button class="btn-export solid" onclick="doExportExcel()">📥 Exportar Excel</button>
+        <button class="btn-export" onclick="window.print()">🖨️ Imprimir</button>
+      </div>
+
+      <div class="report-summary">
+        <h2>📊 Resumen General</h2>
+        <div class="report-grid">
+          <div class="report-stat"><div class="report-stat-val">${t.total}</div><div class="report-stat-lbl">Total</div></div>
+          <div class="report-stat"><div class="report-stat-val">${p}%</div><div class="report-stat-lbl">Completado</div></div>
+          <div class="report-stat"><div class="report-stat-val">${t.conforme||0}</div><div class="report-stat-lbl">✅ Conformes</div></div>
+          <div class="report-stat"><div class="report-stat-val">${pending}</div><div class="report-stat-lbl">⏳ Pendientes</div></div>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <h3>Resumen por espacio</h3>
+        <table class="report-table">
+          <thead><tr>
+            <th>Espacio</th><th>Total</th><th>Progreso</th>
+          </tr></thead>
+          <tbody>`;
+
+    r.spaces.forEach(sp => {
+      const p2 = pct(sp.verified, sp.total);
+      const isDone = sp.verified === sp.total && sp.total > 0;
+      let chips = '';
+      if (sp.no_encontrado) chips += `<span class="chip chip-danger" style="margin-right:2px">❌${sp.no_encontrado}</span>`;
+      if (sp.cambiado)      chips += `<span class="chip chip-warning" style="margin-right:2px">📍${sp.cambiado}</span>`;
+      if (sp.danado)        chips += `<span class="chip chip-caution" style="margin-right:2px">⚠️${sp.danado}</span>`;
+      html += `<tr>
+        <td><b>${esc(sp.space)}</b><br><span style="font-size:11px;color:var(--muted)">${chips}</span></td>
+        <td>${sp.verified}/${sp.total}</td>
+        <td>
+          <div class="pbar-mini"><div class="pbar-mini-fill ${isDone?'done':''}" style="width:${p2}%"></div></div>
+          <span style="font-size:11px;color:var(--muted)">${p2}%</span>
+        </td>
+      </tr>`;
+    });
+
+    html += `</tbody></table></div>`;
+
+    // Issues
+    if (r.issues.length > 0) {
+      html += `<div class="report-section"><h3>⚠️ Implementos con alertas (${r.issues.length})</h3><div class="issues-list">`;
+      r.issues.forEach(issue => {
+        const color = STATUS_COLOR[issue.ver_status] || 'muted';
+        let sub = esc(issue.space);
+        if (issue.ver_status === 'cambiado' && issue.nueva_ubicacion) {
+          sub += ` → <b>${esc(issue.nueva_ubicacion)}</b>`;
+        }
+        if (issue.observacion) sub += ` · ${esc(issue.observacion)}`;
+        html += `<div class="issue-row">
+          <span class="issue-badge chip chip-${color}">${STATUS_ICON[issue.ver_status]}</span>
+          <div class="issue-text">
+            <div class="issue-name">${esc(issue.descripcion||issue.codigo||'—')}</div>
+            <div class="issue-sub">${sub}</div>
+          </div>
+        </div>`;
+      });
+      html += `</div></div>`;
+    }
+
+    html += `<div style="text-align:center;font-size:12px;color:var(--muted);padding:12px 0">Generado: ${date}</div>`;
+
+    document.getElementById('report-content').innerHTML = html;
+  } catch(e) {
+    document.getElementById('report-content').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><h3>Error</h3><p>'+esc(e.message)+'</p></div>';
+  }
+}
+
+async function doExportExcel() {
+  try {
+    const res = await api('GET', '/api/export/excel');
+    if (!res || !res.blob) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `verificacion_${new Date().toISOString().slice(0,10)}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('✅ Excel descargado');
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+async function init() {
+  if (S.token) {
+    showView('dashboard');
+    try {
+      await checkInventoryAndRedirect();
+    } catch(e) {
+      doLogout(true);
+    }
+  } else {
+    showView('pin');
+    document.getElementById('header').style.display = 'none';
+    setTimeout(()=>document.getElementById('pin-input').focus(), 200);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
